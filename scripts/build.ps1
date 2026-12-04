@@ -93,7 +93,38 @@ $cmakeArgs = @(
 )
 
 if ($Rid -eq "win-arm64") {
-    $cmakeArgs += "-DCMAKE_SYSTEM_PROCESSOR=ARM64"
+    # Passing only -DCMAKE_SYSTEM_PROCESSOR=ARM64 is not enough: the CMake on the
+    # runner is an x64 (emulated) binary, so CMake still detects AMD64 and
+    # BoringSSL then selects the x86_64 NASM sources, which fail to link into an
+    # ARM64 DLL (LNK1112). A toolchain file that sets CMAKE_SYSTEM_NAME and
+    # CMAKE_SYSTEM_PROCESSOR is the reliable way to force the target architecture.
+    $toolchainFile = Join-Path $PSScriptRoot "toolchain-win-arm64.cmake"
+    if (-not (Test-Path -LiteralPath $toolchainFile)) {
+        throw "Toolchain file not found: $toolchainFile"
+    }
+
+    $cmakeArgs += "-DCMAKE_TOOLCHAIN_FILE=$toolchainFile"
+
+    # The ARM64 Windows assembly in BoringSSL (*-win.S) is GNU-style and needs
+    # clang-cl. If clang-cl is not available, fall back to the portable C
+    # implementation with MSVC instead of failing the build.
+    $clangCl = Get-Command "clang-cl" -ErrorAction SilentlyContinue
+    if ($clangCl) {
+        Write-Host "Using clang-cl for win-arm64: $($clangCl.Source)"
+        $cmakeArgs += "-DCMAKE_C_COMPILER=clang-cl"
+        $cmakeArgs += "-DCMAKE_CXX_COMPILER=clang-cl"
+        $cmakeArgs += "-DCMAKE_ASM_COMPILER=clang-cl"
+        $cmakeArgs += "-DCMAKE_C_COMPILER_TARGET=arm64-pc-windows-msvc"
+        $cmakeArgs += "-DCMAKE_CXX_COMPILER_TARGET=arm64-pc-windows-msvc"
+        $cmakeArgs += "-DCMAKE_ASM_COMPILER_TARGET=arm64-pc-windows-msvc"
+    } else {
+        Write-Warning "clang-cl not found; building win-arm64 with MSVC and OPENSSL_NO_ASM=1."
+        $cmakeArgs += "-DOPENSSL_NO_ASM=1"
+    }
+
+    # Tests/benchmarks are not needed for the package, and their configure-time
+    # try_run checks are unreliable when CMake is in cross-compiling mode.
+    $cmakeArgs += "-DBUILD_TESTING=OFF"
 }
 
 Invoke-Checked cmake @cmakeArgs

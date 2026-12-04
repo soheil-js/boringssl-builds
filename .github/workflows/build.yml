@@ -106,6 +106,27 @@ jobs:
         with:
           arch: ${{ matrix.arch }}
 
+      - name: Locate clang-cl (Windows ARM64)
+        if: matrix.rid == 'win-arm64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (Get-Command clang-cl -ErrorAction SilentlyContinue) {
+            Write-Host "clang-cl already on PATH"
+            exit 0
+          }
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -property installationPath
+          foreach ($sub in @("VC\Tools\Llvm\ARM64\bin", "VC\Tools\Llvm\x64\bin")) {
+            $dir = Join-Path $vs $sub
+            if (Test-Path (Join-Path $dir "clang-cl.exe")) {
+              Write-Host "Adding $dir to PATH"
+              Add-Content -Path $env:GITHUB_PATH -Value $dir
+              exit 0
+            }
+          }
+          Write-Warning "clang-cl not found; build.ps1 will fall back to OPENSSL_NO_ASM."
+
       - name: Install Linux build tools
         if: runner.os == 'Linux'
         shell: bash
