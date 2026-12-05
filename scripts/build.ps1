@@ -4,7 +4,7 @@ param(
     [ValidateSet("win-x64", "win-x86", "win-arm64")]
     [string]$Rid,
 
-    [string]$UpstreamSha = "HEAD"
+    [string]$UpstreamSha = "HEAD",
 
     [string]$UpstreamVersion = "unknown"
 )
