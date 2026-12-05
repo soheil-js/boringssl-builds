@@ -101,9 +101,10 @@ def main() -> None:
         raise FileNotFoundError("Source or build directory does not exist.")
 
     supported = {
-        "win-x64", "win-arm64",
+        "win-x64", "win-x86", "win-arm64",
         "linux-x64", "linux-arm64",
         "osx-x64", "osx-arm64",
+        "android-arm64", "android-arm", "android-x86", "android-x64",
     }
     if args.rid not in supported:
         raise ValueError(f"Unsupported RID: {args.rid}")
@@ -150,7 +151,7 @@ def main() -> None:
             shutil.copy2(file, target)
             copied.append(target)
 
-    elif args.rid.startswith("linux-"):
+    elif args.rid.startswith(("linux-", "android-")):
         for names in (["libcrypto.so"], ["libssl.so"]):
             file = find_one(build, names)
             target = lib_dir / file.name

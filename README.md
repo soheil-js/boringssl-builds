@@ -9,11 +9,18 @@ The workflow checks the upstream `google/boringssl` HEAD, builds that exact comm
 | RID | Runner | Output |
 |---|---|---|
 | `win-x64` | Windows x64 | `crypto.dll`, `ssl.dll`, import `.lib` files |
+| `win-x86` | Windows x64 runner, x86 toolchain | `crypto.dll`, `ssl.dll`, import `.lib` files |
 | `win-arm64` | Windows ARM64 | `crypto.dll`, `ssl.dll`, import `.lib` files |
 | `linux-x64` | Linux x64 | `libcrypto.so`, `libssl.so` |
 | `linux-arm64` | Linux ARM64 | `libcrypto.so`, `libssl.so` |
 | `osx-x64` | macOS Intel | `libcrypto.dylib`, `libssl.dylib` |
 | `osx-arm64` | macOS Apple Silicon | `libcrypto.dylib`, `libssl.dylib` |
+| `android-arm64` | Linux x64 runner + Android NDK (`arm64-v8a`) | `libcrypto.so`, `libssl.so` |
+| `android-arm` | Linux x64 runner + Android NDK (`armeabi-v7a`) | `libcrypto.so`, `libssl.so` |
+| `android-x86` | Linux x64 runner + Android NDK (`x86`) | `libcrypto.so`, `libssl.so` |
+| `android-x64` | Linux x64 runner + Android NDK (`x86_64`) | `libcrypto.so`, `libssl.so` |
+
+Android packages are cross-compiled with the NDK preinstalled on GitHub-hosted Ubuntu runners (`ANDROID_PLATFORM=android-21` by default). Note that Android already ships a system `libcrypto.so`/`libssl.so`; bundle these libraries with your app and make sure they are the ones your code loads.
 
 Runner availability can vary by GitHub plan and repository. If a runner label is unavailable to your repository, change the corresponding `os` value in `.github/workflows/build.yml`.
 
@@ -25,7 +32,7 @@ Releases are named after the upstream commit:
 boringssl-<first-12-characters-of-upstream-commit>
 ```
 
-Each release contains six ZIP archives and `SHA256SUMS.txt`.
+Each release contains eleven ZIP archives and `SHA256SUMS.txt`.
 
 Each ZIP contains:
 
@@ -55,12 +62,22 @@ brew install cmake ninja python git go nasm
 bash scripts/build.sh osx-arm64 <upstream-commit>
 ```
 
+### Android
+
+Requires the Android NDK (`ANDROID_NDK_HOME` pointing to it):
+
+```bash
+bash scripts/build.sh android-arm64 <upstream-commit>
+# also: android-arm, android-x86, android-x64
+```
+
 ### Windows
 
 Run from a Visual Studio Developer PowerShell with the matching architecture tools enabled:
 
 ```powershell
 .\scripts\build.ps1 -Rid win-x64 -UpstreamSha <upstream-commit>
+# also: win-x86 (x86 tools enabled), win-arm64
 ```
 
 The scripts create `boringssl/`, `build/`, and `dist/` in the repository root.

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("win-x64", "win-arm64")]
+    [ValidateSet("win-x64", "win-x86", "win-arm64")]
     [string]$Rid,
 
     [string]$UpstreamSha = "HEAD"
@@ -55,7 +55,7 @@ $BuildDir = Join-Path $RootDir "build"
 $OutputDir = Join-Path $RootDir "dist"
 
 $requiredTools = @("git", "cmake", "ninja", "python", "go", "perl")
-if ($Rid -eq "win-x64") {
+if ($Rid -eq "win-x64" -or $Rid -eq "win-x86") {
     $requiredTools += "nasm"
 }
 

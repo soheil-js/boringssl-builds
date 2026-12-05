@@ -61,6 +61,9 @@ jobs:
           - rid: win-x64
             os: windows-2025
             arch: x64
+          - rid: win-x86
+            os: windows-2025
+            arch: x86
           - rid: win-arm64
             os: windows-11-arm
             arch: arm64
@@ -76,6 +79,18 @@ jobs:
           - rid: osx-arm64
             os: macos-15
             arch: arm64
+          - rid: android-arm64
+            os: ubuntu-24.04
+            arch: x64
+          - rid: android-arm
+            os: ubuntu-24.04
+            arch: x64
+          - rid: android-x86
+            os: ubuntu-24.04
+            arch: x64
+          - rid: android-x64
+            os: ubuntu-24.04
+            arch: x64
 
     runs-on: ${{ matrix.os }}
 
@@ -200,8 +215,10 @@ jobs:
           shopt -s nullglob
           assets=(release-assets/*.zip release-assets/SHA256SUMS.txt)
 
-          if (( ${#assets[@]} != 7 )); then
-            echo "Expected six platform ZIPs and SHA256SUMS.txt; found ${#assets[@]} assets."
+          # 11 platform ZIPs (see the build matrix) + SHA256SUMS.txt
+          expected_assets=12
+          if (( ${#assets[@]} != expected_assets )); then
+            echo "Expected 11 platform ZIPs and SHA256SUMS.txt; found ${#assets[@]} assets."
             printf '%s\n' "${assets[@]}"
             exit 1
           fi
