@@ -5,6 +5,8 @@ param(
     [string]$Rid,
 
     [string]$UpstreamSha = "HEAD"
+
+    [string]$UpstreamVersion = "unknown"
 )
 
 $ErrorActionPreference = "Stop"
@@ -68,6 +70,7 @@ foreach ($tool in $requiredTools) {
 Write-Host "========================================"
 Write-Host " BoringSSL shared-library build"
 Write-Host " RID: $Rid"
+Write-Host " Upstream release: $UpstreamVersion"
 Write-Host " Upstream revision: $UpstreamSha"
 Write-Host "========================================"
 
@@ -136,7 +139,8 @@ Invoke-Checked python (Join-Path $PSScriptRoot "package.py") `
     --build $BuildDir `
     --rid $Rid `
     --output $OutputDir `
-    --upstream-sha $UpstreamSha
+    --upstream-sha $UpstreamSha `
+    --upstream-version $UpstreamVersion
 
 $zipPath = Join-Path $OutputDir "boringssl-$Rid.zip"
 if (-not (Test-Path -LiteralPath $zipPath)) {

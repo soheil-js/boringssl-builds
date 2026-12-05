@@ -8,8 +8,9 @@ SOURCE_DIR="${ROOT_DIR}/boringssl"
 BUILD_DIR="${ROOT_DIR}/build"
 OUTPUT_DIR="${ROOT_DIR}/dist"
 
-RID="${1:?Usage: build.sh <rid> [upstream-sha]}"
+RID="${1:?Usage: build.sh <rid> [upstream-sha] [upstream-version]}"
 UPSTREAM_SHA="${2:-HEAD}"
+UPSTREAM_VERSION="${3:-unknown}"
 
 ANDROID_ABI=""
 case "${RID}" in
@@ -60,6 +61,7 @@ done
 echo "========================================"
 echo " BoringSSL shared-library build"
 echo " RID: ${RID}"
+echo " Upstream release: ${UPSTREAM_VERSION}"
 echo " Upstream revision: ${UPSTREAM_SHA}"
 echo "========================================"
 
@@ -107,7 +109,8 @@ python3 "${ROOT_DIR}/scripts/package.py" \
   --build "${BUILD_DIR}" \
   --rid "${RID}" \
   --output "${OUTPUT_DIR}" \
-  --upstream-sha "${UPSTREAM_SHA}"
+  --upstream-sha "${UPSTREAM_SHA}" \
+  --upstream-version "${UPSTREAM_VERSION}"
 
 ZIP_PATH="${OUTPUT_DIR}/boringssl-${RID}.zip"
 if [[ ! -f "${ZIP_PATH}" ]]; then

@@ -2,7 +2,7 @@
 
 Automated, reproducible-per-commit builds of BoringSSL shared libraries for selected desktop platforms.
 
-The workflow checks the upstream `google/boringssl` HEAD, builds that exact commit on native GitHub-hosted runners, packages the public headers and native libraries, and publishes one GitHub Release containing all platform archives.
+The workflow checks the latest published upstream release of `google/boringssl` (<https://github.com/google/boringssl/releases/latest>), builds the exact commit that release tag points to on GitHub-hosted runners, packages the public headers and native libraries, and publishes one GitHub Release containing all platform archives.
 
 ## Supported targets
 
@@ -26,11 +26,13 @@ Runner availability can vary by GitHub plan and repository. If a runner label is
 
 ## Release naming
 
-Releases are named after the upstream commit:
+Releases are named after the upstream release tag:
 
 ```text
-boringssl-<first-12-characters-of-upstream-commit>
+boringssl-<upstream-release-tag>     e.g. boringssl-0.20261105.0
 ```
+
+The upstream tag, its commit and the RID are recorded in `build-info.json` inside every ZIP.
 
 Each release contains eleven ZIP archives and `SHA256SUMS.txt`.
 
@@ -52,7 +54,7 @@ Install Git, CMake, Ninja, Python 3, Go, and the platform's native compiler/tool
 
 ```bash
 sudo apt-get install cmake ninja-build python3 git golang nasm perl
-bash scripts/build.sh linux-x64 <upstream-commit>
+bash scripts/build.sh linux-x64 <upstream-commit> <upstream-release-tag>
 ```
 
 ### macOS
@@ -90,7 +92,7 @@ The workflow runs when:
 - It is started manually using **Actions → Build BoringSSL → Run workflow**.
 - The daily schedule fires.
 
-The workflow only publishes a release if that upstream commit has not already been released.
+The workflow only publishes a release if that upstream release tag has not already been released here. Commits on upstream `main` between releases are ignored.
 
 The repository's Actions setting must allow `GITHUB_TOKEN` to create releases. The workflow declares `contents: write`.
 

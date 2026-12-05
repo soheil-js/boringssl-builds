@@ -21,10 +21,11 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       sha: ${{ steps.upstream.outputs.sha }}
+      version: ${{ steps.upstream.outputs.version }}
       tag: ${{ steps.upstream.outputs.tag }}
       exists: ${{ steps.upstream.outputs.exists }}
     steps:
-      - name: Resolve upstream commit
+      - name: Resolve latest upstream release
         id: upstream
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,16 +33,33 @@ jobs:
         run: |
           set -euo pipefail
 
-          SHA="$(git ls-remote https://github.com/google/boringssl.git HEAD | awk '{print $1}')"
-          if [[ -z "$SHA" ]]; then
-            echo "Could not resolve the BoringSSL upstream HEAD."
+          # Latest published (non-draft, non-prerelease) upstream release,
+          # i.e. https://github.com/google/boringssl/releases/latest
+          VERSION="$(gh api repos/google/boringssl/releases/latest --jq '.tag_name')"
+          if [[ -z "$VERSION" || "$VERSION" == "null" ]]; then
+            echo "Could not resolve the latest BoringSSL release."
             exit 1
           fi
 
-          TAG="boringssl-${SHA:0:12}"
+          # Resolve the commit the release tag points to. For annotated tags the
+          # peeled ref (^{}) is the commit; for lightweight tags it is the tag ref.
+          REFS="$(git ls-remote https://github.com/google/boringssl.git \
+            "refs/tags/${VERSION}" "refs/tags/${VERSION}^{}")"
+          SHA="$(awk '$2 ~ /\^\{\}$/ {print $1}' <<< "$REFS")"
+          if [[ -z "$SHA" ]]; then
+            SHA="$(awk '{print $1; exit}' <<< "$REFS")"
+          fi
+          if [[ -z "$SHA" ]]; then
+            echo "Could not resolve the commit for upstream tag ${VERSION}."
+            exit 1
+          fi
 
+          TAG="boringssl-${VERSION}"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Latest upstream release: ${VERSION} (${SHA})"
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -163,7 +181,8 @@ jobs:
         run: |
           ./scripts/build.ps1 `
             -Rid "${{ matrix.rid }}" `
-            -UpstreamSha "${{ needs.check-upstream.outputs.sha }}"
+            -UpstreamSha "${{ needs.check-upstream.outputs.sha }}" `
+            -UpstreamVersion "${{ needs.check-upstream.outputs.version }}"
 
       - name: Build BoringSSL
         if: runner.os != 'Windows'
@@ -171,7 +190,8 @@ jobs:
         run: |
           bash scripts/build.sh \
             "${{ matrix.rid }}" \
-            "${{ needs.check-upstream.outputs.sha }}"
+            "${{ needs.check-upstream.outputs.sha }}" \
+            "${{ needs.check-upstream.outputs.version }}"
 
       - name: Upload platform package
         uses: actions/upload-artifact@v4
@@ -208,6 +228,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check-upstream.outputs.tag }}
           UPSTREAM_SHA: ${{ needs.check-upstream.outputs.sha }}
+          UPSTREAM_VERSION: ${{ needs.check-upstream.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -227,15 +248,16 @@ jobs:
           Prebuilt shared BoringSSL libraries.
 
           Upstream repository: https://github.com/google/boringssl
+          Upstream release: ${UPSTREAM_VERSION} (https://github.com/google/boringssl/releases/tag/${UPSTREAM_VERSION})
           Upstream commit: ${UPSTREAM_SHA}
 
-          All packages were built from the same upstream commit with BUILD_SHARED_LIBS=ON.
+          All packages were built from the same upstream release commit with BUILD_SHARED_LIBS=ON.
           Each ZIP contains the public headers and the platform's shared libraries.
           See SHA256SUMS.txt for SHA-256 checksums.
           EOF
 
           gh release create "$TAG" "${assets[@]}" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "BoringSSL ${TAG}" \
+            --title "BoringSSL ${UPSTREAM_VERSION}" \
             --latest \
             --notes-file release-notes.md

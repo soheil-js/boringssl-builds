@@ -23,6 +23,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--rid", required=True)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--upstream-sha", default="unknown")
+    parser.add_argument("--upstream-version", default="unknown")
     return parser.parse_args()
 
 
@@ -176,6 +177,7 @@ def main() -> None:
     metadata = {
         "project": "BoringSSL",
         "upstream_repository": "https://github.com/google/boringssl",
+        "upstream_version": args.upstream_version,
         "upstream_commit": args.upstream_sha,
         "rid": args.rid,
         "build_type": "Release",
